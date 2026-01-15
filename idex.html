@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Café da Tarde</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Fredoka+One&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #fce4ec; /* Fundo rosa claro */
+            font-family: 'Patrick Hand', cursive;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            /* Cursor de coração */
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="%23EC407A" stroke="white" stroke-width="2"/></svg>') 12 12, auto;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .ui-top {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: auto;
+        }
+
+        .stat-card {
+            background: #fff;
+            padding: 8px 15px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(233, 30, 99, 0.15); /* Sombra rosa */
+            color: #880e4f; /* Vinho */
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid #f8bbd0; /* Borda rosa claro */
+            transform: rotate(-1deg);
+            margin-bottom: 8px;
+            transition: transform 0.2s;
+        }
+        
+        .stat-card:hover { transform: scale(1.05) rotate(0deg); }
+
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .hidden { display: none !important; opacity: 0; pointer-events: none; }
+
+        #start-screen, #end-screen, #day-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 240, 245, 0.96); /* Lavender Blush */
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            pointer-events: auto;
+            text-align: center;
+            color: #880e4f;
+            transition: opacity 0.6s ease-in-out;
+        }
+
+        h1 { 
+            font-family: 'Fredoka One', cursive; 
+            font-size: 58px; 
+            margin-bottom: 10px; 
+            color: #ec407a; /* Pink */
+            text-shadow: 3px 3px 0px #f8bbd0; /* Sombra rosa claro */
+            letter-spacing: 2px;
+        }
+        
+        p { font-size: 24px; max-width: 600px; line-height: 1.6; margin: 10px 20px; color: #ad1457; }
+        
+        button.primary-btn {
+            background: linear-gradient(to bottom, #f48fb1, #ec407a); /* Degradê Rosa */
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 28px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Fredoka One', cursive;
+            margin-top: 40px;
+            box-shadow: 0 6px 0 #c2185b, 0 15px 20px rgba(233, 30, 99, 0.3); /* Sombra Pink Escuro */
+            transition: all 0.1s;
+            position: relative;
+            top: 0;
+        }
+
+        button.primary-btn:active {
+            top: 6px;
+            box-shadow: 0 0 0 #c2185b, 0 0px 0px rgba(0,0,0,0);
+        }
+
+        #mute-btn {
+            background: #fff;
+            color: #ec407a;
+            border: 2px solid #f8bbd0;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(233, 30, 99, 0.1);
+            transition: transform 0.2s;
+        }
+        #mute-btn:hover { transform: scale(1.1); }
+
+        .gemini-btn {
+            background: linear-gradient(135deg, #f06292 0%, #ba68c8 100%); /* Rosa p/ Roxo */
+            font-size: 18px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            box-shadow: 0 5px 15px rgba(233, 30, 99, 0.3);
+            border: 2px solid rgba(255,255,255,0.6);
+            color: white;
+            cursor: pointer;
+            font-family: 'Fredoka One', cursive;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .gemini-btn:hover { transform: translateY(-3px) scale(1.05); filter: brightness(1.1); }
+
+        .gemini-btn.blue {
+            background: linear-gradient(120deg, #ff80ab 0%, #ff4081 100%); /* Rosa Choque */
+            box-shadow: 0 5px 15px rgba(255, 64, 129, 0.4);
+            color: #fff;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+        }
+
+        #note-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-1deg);
+            background: #fff0f5; /* Lavender Blush */
+            background-image: linear-gradient(#f8bbd0 1px, transparent 1px);
+            background-size: 100% 24px;
+            width: 320px;
+            padding: 40px 30px;
+            box-shadow: 0 1px 4px rgba(233, 30, 99, 0.1), 0 20px 50px rgba(233, 30, 99, 0.15);
+            z-index: 100;
+            display: none;
+            pointer-events: auto;
+            text-align: center;
+            border-radius: 10px;
+            border: 2px solid #f48fb1;
+        }
+        
+        #note-modal::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 30px;
+            background: rgba(248, 187, 208, 0.6); /* Washi tape rosa */
+            border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            backdrop-filter: blur(2px);
+        }
+
+        .spinner {
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.5);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div style="font-size: 60px; margin-bottom: -10px;">☕🌸🐱</div>
+        <h1>Café da Varanda</h1>
+        <p>Um cantinho rosa para relaxar e amar.<br>Onde o tempo passa doce como um sonho.</p>
+        <button class="primary-btn" onclick="startGame()">Abrir o Café</button>
+        <p style="font-size: 18px; margin-top: 30px; opacity: 0.9; color: #ec407a; font-weight: bold;">Feito com todo amor para você ❤️</p>
+    </div>
+
+    <div id="day-screen" class="hidden">
+        <div style="font-size: 50px;">🌙</div>
+        <h2 id="day-title" style="font-family: 'Fredoka One'; font-size: 40px; color: #ad1457;">Fim de Tarde</h2>
+        <div style="background: white; padding: 20px; border-radius: 15px; margin: 20px; box-shadow: 0 10px 20px rgba(233,30,99,0.1); max-width: 80%; border: 2px solid #f8bbd0;">
+            <p id="day-quote" style="font-style: italic; font-size: 22px; color: #880e4f; margin: 0;">"O sol se põe para deixar a lua brilhar."</p>
+        </div>
+        <button class="primary-btn" onclick="nextDay()">Próximo Dia</button>
+    </div>
+
+    <div id="note-modal">
+        <h3 style="margin: 0 0 20px 0; color: #ec407a; font-family: 'Patrick Hand'; font-size: 32px;">💌 Com carinho...</h3>
+        <p id="note-content" style="font-size: 24px; line-height: 1.5; color: #880e4f; margin-bottom: 30px;">Carregando...</p>
+        <button class="primary-btn" style="font-size: 18px; padding: 10px 30px;" onclick="closeNote()">Guardar no ❤️</button>
+    </div>
+
+    <div id="ui-layer">
+        <div class="ui-top">
+            <div style="display:flex; flex-direction:column;">
+                <div class="stat-card" id="score-display">❤️ 0</div>
+                <div class="stat-card" id="time-display">⏰ 16:00</div>
+                <div id="mute-btn" onclick="toggleAudio()">🔊</div>
+            </div>
+            
+            <div class="action-bar" style="flex-direction: column; align-items: flex-end;">
+                <button class="gemini-btn blue" onclick="chatWithCustomer()" title="Fofocar com clientes">
+                    💬 Conversar
+                </button>
+                <button class="gemini-btn" onclick="generateLoveNote()" title="Criar momento romântico">
+                    ✨ Bilhete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+/**
+ * CAFÉ DA TARDE NA VARANDA - VERSÃO FINAL COMPLETA
+ */
+
+(function() {
+    const canvas = document.getElementById('gameCanvas');
+    if(!canvas) return;
+
+    // Polyfill RoundRect
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            this.beginPath();
+            this.moveTo(x + r, y);
+            this.arcTo(x + w, y, x + w, y + h, r);
+            this.arcTo(x + w, y + h, x, y + h, r);
+            this.arcTo(x, y + h, x, y, r);
+            this.arcTo(x, y, x + w, y, r);
+            this.closePath();
+            return this;
+        };
+    }
+    const ctx = canvas.getContext('2d', { alpha: false });
+    
+    // --- COLE SUA CHAVE AQUI ---
+    const apiKey = "AIzaSyBHF_3x5RbbmqSZZFWXs5Oo0MQZgZFxADk"; 
+    // ---------------------------
+
+    let gameW, gameH, floorY;
+    let particles = [];
+    let draggingItem = null;
+    let lastTime = 0;
+    let globalTime = 0; 
+
+    const PALETTE = {
+        bgSkyTop: '#F8BBD0',    // Rosa Pastel
+        bgSkyBot: '#FFAB91',    // Pêssego
+        wall: '#FFF0F5',        // Lavender Blush
+        woodLight: '#FFCCBC',   // Madeira Pêssego Claro
+        woodDark: '#D7CCC8',    // Madeira Rosada Escura
+        woodDetail: '#8D6E63',  // Marrom Quente
+        plantGreen: '#A5D6A7',  // Verde Pastel
+        plantDark: '#66BB6A',   // Verde Suave
+        skin: '#FFE0B2',
+        blush: '#F48FB1',       // Blush Rosa
+        hair: '#5D4037',        // Marrom Café
+        clothes1: '#F06292',    // Rosa Choque Suave
+        clothes2: '#AB47BC',    // Lilás
+        catOrange: '#FFCC80',   // Laranja Pastel
+        catGrey: '#B0BEC5'      // Cinza Azulado
+    };
+
+    const gameState = {
+        screen: 'START',
+        day: 1,
+        loveScore: 0,
+        time: 16 * 60,
+        endTime: 18 * 60,
+        couple: { p1: {x:0, scaleY:1}, p2: {x:0, scaleY:1} },
+        cats: [],
+        clouds: [],
+        customers: [],
+        floatingTexts: [],
+        kitchenOrder: ['coffee', 'cake', 'bread', 'couscous'],
+        kitchen: {
+            coffee: { label:'Café', type:'coffee', icon:'☕', progress:0, color:'#795548', scale: 1 },
+            cake: { label:'Bolo', type:'cake', icon:'🍰', progress:0, color:'#FFCA28', scale: 1 },
+            bread: { label:'Pão', type:'bread', icon:'🥖', progress:0, color:'#FF7043', scale: 1 },
+            couscous: { label:'Cuscuz', type:'couscous', icon:'🍮', progress:0, color:'#FBC02D', scale: 1 }
+        },
+        preparedItems: []
+    };
+
+    // AUDIO
+    const AudioSys = {
+        ctx: null, masterGain: null, isMuted: false, bgmInterval: null,
+        init: function() {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                if (!this.ctx) {
+                    this.ctx = new AC();
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = 0.2;
+                    this.masterGain.connect(this.ctx.destination);
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                this.startAmbience();
+            } catch(e) {}
+        },
+        playTone: function(freq, type, dur, vol=0.5, slide=false) {
+            if (this.isMuted || !this.ctx) return;
+            try {
+                const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+                o.type = type; o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if(slide) o.frequency.exponentialRampToValueAtTime(freq/2, this.ctx.currentTime+dur);
+                g.gain.setValueAtTime(0, this.ctx.currentTime);
+                g.gain.linearRampToValueAtTime(vol, this.ctx.currentTime+0.05);
+                g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime+dur);
+                o.connect(g); g.connect(this.masterGain); o.start(); o.stop(this.ctx.currentTime+dur);
+            } catch(e){}
+        },
+        playChord: function(r) { setTimeout(()=>this.playTone(r,'sine',2,0.15),0); setTimeout(()=>this.playTone(r*1.25,'sine',2,0.15),100); setTimeout(()=>this.playTone(r*1.5,'sine',2,0.15),200); },
+        startAmbience: function() {
+            if (this.bgmInterval) clearInterval(this.bgmInterval);
+            let tick = 0;
+            this.bgmInterval = setInterval(() => {
+                if (this.isMuted) return;
+                if (tick % 6 === 0) this.playTone(150, 'triangle', 0.2, 0.03); 
+                if (Math.random() < 0.2) { 
+                    const notes = [261, 329, 392, 440, 523, 659];
+                    this.playTone(notes[Math.floor(Math.random()*notes.length)], 'sine', 1.5, 0.08);
+                }
+                tick++;
+            }, 600);
+        },
+        sfxPop: function() { this.playTone(500, 'sine', 0.1, 0.2, true); },
+        sfxCook: function() { this.playTone(200, 'triangle', 0.2, 0.1); },
+        sfxMeow: function() { 
+            if (this.isMuted || !this.ctx) return;
+            const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+            o.frequency.setValueAtTime(800, this.ctx.currentTime);
+            o.frequency.linearRampToValueAtTime(1200, this.ctx.currentTime+0.15);
+            o.frequency.linearRampToValueAtTime(600, this.ctx.currentTime+0.4);
+            g.gain.setValueAtTime(0, this.ctx.currentTime); g.gain.linearRampToValueAtTime(0.1, this.ctx.currentTime+0.05); g.gain.linearRampToValueAtTime(0, this.ctx.currentTime+0.4);
+            o.connect(g); g.connect(this.masterGain); o.start(); o.stop(this.ctx.currentTime+0.5);
+        },
+        sfxSuccess: function() { this.playChord(523.25); }
+    };
+
+    // DRAW FUNCTIONS
+    function drawPlant(x, y, scale) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+        ctx.fillStyle = '#FFAB91'; 
+        ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.lineTo(10, 25); ctx.lineTo(-10, 25); ctx.fill();
+        ctx.fillStyle = PALETTE.plantDark;
+        const leaves = [[0,-20, -30], [10, -10, 20], [-10, -5, -20]];
+        leaves.forEach(l => {
+            ctx.save(); ctx.translate(l[0], -10); ctx.rotate(l[2]*Math.PI/180);
+            ctx.beginPath(); ctx.moveTo(0,0); 
+            ctx.bezierCurveTo(-15, -20, -10, -40, 0, -50); 
+            ctx.bezierCurveTo(10, -40, 15, -20, 0, 0); 
+            ctx.fill(); ctx.restore();
+        });
+        ctx.restore();
+    }
+
+    function drawCharacter(x, y, color, type, scaleY) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(1, scaleY);
+        
+        ctx.fillStyle = 'rgba(0,0,0,0.1)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 25, 8, 0, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        if (type === 'girl') {
+            ctx.moveTo(0, -70); ctx.lineTo(-30, 0); ctx.lineTo(30, 0); ctx.lineTo(0, -70);
+        } else {
+            ctx.fillStyle = '#5D4037'; 
+            ctx.fillRect(-15, -30, 12, 30); 
+            ctx.fillRect(3, -30, 12, 30);  
+            ctx.fillStyle = color;
+            ctx.fillRect(-18, -70, 36, 45); 
+        }
+        ctx.fill();
+
+        ctx.fillStyle = PALETTE.skin;
+        ctx.beginPath(); ctx.arc(0, -80, 25, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = '#4E342E';
+        if (type === 'girl') {
+            ctx.beginPath(); ctx.arc(-9, -82, 4, 0, Math.PI*2); ctx.fill(); 
+            ctx.beginPath(); ctx.arc(9, -82, 4, 0, Math.PI*2); ctx.fill(); 
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(-10, -83, 1.5, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(8, -83, 1.5, 0, Math.PI*2); ctx.fill();
+        } else {
+            ctx.beginPath(); ctx.arc(-8, -82, 3, 0, Math.PI*2); ctx.fill(); 
+            ctx.beginPath(); ctx.arc(8, -82, 3, 0, Math.PI*2); ctx.fill(); 
+        }
+
+        ctx.lineWidth = 2; ctx.strokeStyle = '#4E342E';
+        ctx.beginPath(); ctx.arc(0, -75, 4, 0, Math.PI); ctx.stroke(); 
+        
+        ctx.fillStyle = PALETTE.blush; 
+        ctx.beginPath(); ctx.arc(-12, -72, 4, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(12, -72, 4, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = PALETTE.hair;
+        ctx.beginPath();
+        if(type === 'girl') {
+            ctx.moveTo(-25, -80); 
+            ctx.quadraticCurveTo(0, -105, 25, -80);
+            ctx.quadraticCurveTo(35, -60, 40, -40);
+            ctx.lineTo(-40, -40); 
+            ctx.quadraticCurveTo(-35, -60, -25, -80);
+        } else {
+            ctx.arc(0, -85, 26, Math.PI, 0); 
+        }
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawCat(cat) {
+        const x = cat.x, y = cat.y;
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.1)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 15, 6, 0, 0, Math.PI*2); ctx.fill();
+
+        const jumpY = (cat.vy !== undefined && cat.vy !== 0) ? -10 : 0;
+        ctx.translate(0, jumpY);
+
+        ctx.fillStyle = cat.color;
+        ctx.lineWidth = 5; ctx.strokeStyle = cat.color; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(10, -5); 
+        ctx.quadraticCurveTo(25, -15, 30, -10 + Math.sin(cat.tailPhase)*5); ctx.stroke();
+
+        ctx.beginPath(); ctx.arc(0, -10, 15, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-10, -18, 11, 0, Math.PI*2); ctx.fill();
+        
+        ctx.beginPath(); ctx.moveTo(-18, -25); ctx.lineTo(-22, -34); ctx.lineTo(-12, -28); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-8, -28); ctx.lineTo(-2, -34); ctx.lineTo(2, -25); ctx.fill();
+
+        ctx.fillStyle = '#fff';
+        if (!cat.blink) {
+            ctx.beginPath(); ctx.arc(-14, -20, 2, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-7, -20, 2, 0, Math.PI*2); ctx.fill();
+        } else {
+            ctx.lineWidth = 1; ctx.strokeStyle = '#fff';
+            ctx.beginPath(); ctx.moveTo(-16, -20); ctx.lineTo(-12, -20); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-9, -20); ctx.lineTo(-5, -20); ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawCustomer(c) {
+        const bounce = Math.abs(Math.sin(c.anim)) * 5;
+        let col = '#42A5F5';
+        if(c.type==='vizinha') col='#CE93D8'; 
+        if(c.type==='vovo') col='#90A4AE';
+        
+        drawCharacter(c.x, c.y - bounce, col, c.type==='vizinha'?'girl':'boy', 1);
+        
+        if(c.type==='carteiro') { 
+            ctx.fillStyle='#1E88E5'; 
+            ctx.fillRect(c.x-22, c.y - 105 - bounce, 44, 10); 
+        } 
+
+        if (!c.served) {
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.roundRect(c.x+20, c.y-140-bounce, 40, 40, 10); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(c.x+20, c.y-120-bounce); ctx.lineTo(c.x+10, c.y-110-bounce); ctx.lineTo(c.x+25, c.y-110-bounce); ctx.fill();
+            ctx.font = '24px Arial'; ctx.textAlign = 'center'; ctx.textBaseline='middle';
+            let ic = '☕';
+            if(c.order==='cake') ic='🍰'; if(c.order==='bread') ic='🥖'; if(c.order==='couscous') ic='🍮';
+            ctx.fillStyle = '#333';
+            ctx.fillText(ic, c.x+40, c.y-120-bounce);
+        } else {
+            ctx.font = '30px Arial'; ctx.fillStyle='#e91e63'; ctx.fillText('❤️', c.x, c.y-120-bounce);
+        }
+    }
+
+    function drawKitchen() {
+        for (let k of gameState.kitchenOrder) {
+            const s = gameState.kitchen[k];
+            ctx.save();
+            const cx = s.x+s.w/2, cy = s.y+s.h/2;
+            ctx.translate(cx, cy); ctx.scale(s.scale, s.scale); ctx.translate(-cx, -cy);
+
+            ctx.fillStyle = '#FFF3E0'; 
+            ctx.shadowColor = 'rgba(233, 30, 99, 0.1)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+            ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 15); ctx.fill();
+            ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            
+            if (s.progress > 0) {
+                ctx.beginPath(); ctx.arc(cx, cy, 35, 0, Math.PI*2); ctx.fillStyle='rgba(255,192,203,0.2)'; ctx.fill();
+                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 35, -Math.PI/2, -Math.PI/2 + (Math.PI*2*s.progress/100)); ctx.lineTo(cx, cy);
+                ctx.fillStyle = s.color; ctx.fill();
+            }
+
+            ctx.font = '40px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+            ctx.fillText(s.icon, cx, cy);
+            
+            ctx.fillStyle = '#5D4037'; ctx.font='18px Patrick Hand'; ctx.fillText(s.label, cx, s.y+s.h+20);
+            ctx.restore();
+        }
+    }
+
+    function drawItem(x, y, icon, scale=1) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+        ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(233,30,99,0.2)';
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0,0,25,0,Math.PI*2); ctx.fill();
+        ctx.font = '30px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(icon, 0, 2);
+        ctx.restore();
+    }
+
+    function drawFloatingText() {
+        ctx.font = '20px Patrick Hand'; ctx.textAlign = 'center';
+        gameState.floatingTexts.forEach(t => {
+            ctx.save(); ctx.globalAlpha = Math.min(1, t.life);
+            const w = ctx.measureText(t.txt).width + 20;
+            ctx.fillStyle = '#fff0f5'; // Fundo rosa claro
+            ctx.shadowColor = 'rgba(233, 30, 99, 0.1)'; ctx.shadowBlur = 5;
+            ctx.beginPath(); ctx.roundRect(t.x-w/2, t.y-15, w, 30, 15); ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = t.col; ctx.fillText(t.txt, t.x, t.y+5);
+            ctx.restore();
+        });
+    }
+
+    // --- GLOBALS ---
+    window.toggleAudio = function() {
+        AudioSys.isMuted = !AudioSys.isMuted;
+        const btn = document.getElementById('mute-btn');
+        if(btn) btn.innerText = AudioSys.isMuted ? '🔇' : '🔊';
+        if (!AudioSys.isMuted && AudioSys.ctx) AudioSys.ctx.resume();
+    };
+
+    async function callGemini(prompt) {
+        if (!apiKey || apiKey.includes("COLE_SUA_CHAVE")) return null;
+        try {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            const d = await r.json(); return d.candidates?.[0]?.content?.parts?.[0]?.text || null;
+        } catch (e) { return null; }
+    }
+
+    window.generateLoveNote = async function() {
+        const btn = document.querySelector('.gemini-btn:not(.blue)');
+        if(!btn) return;
+        const oldT = btn.innerHTML; btn.innerHTML = '✨ ...'; btn.disabled = true;
+        const prompts = ["Frase curta de amor café.", "Elogio fofo curto."];
+        const txt = await callGemini(prompts[Math.floor(Math.random()*prompts.length)]);
+        document.getElementById('note-content').innerText = `"${txt || "Você é meu sol ☀️"}"`;
+        document.getElementById('note-modal').style.display = 'block';
+        gameState.loveScore += 25; AudioSys.sfxSuccess(); spawnConfetti(gameW/2, gameH/2);
+        btn.innerHTML = oldT; btn.disabled = false;
+    };
+
+    window.chatWithCustomer = async function() {
+        const btn = document.querySelector('.gemini-btn.blue');
+        if(!btn) return;
+        const cust = gameState.customers.find(c => c.state === 'waiting');
+        if (!cust) { spawnFloat(gameW/2, gameH/2-100, "Ninguém na fila!", "#ec407a"); return; }
+        const oldT = btn.innerHTML; btn.innerHTML = '💬 ...'; btn.disabled = true;
+        const txt = await callGemini(`Fala curta e informal de ${cust.type} brasileiro.`);
+        spawnFloat(cust.x, floorY - 140, txt || "Olá!", "#880e4f");
+        gameState.loveScore += 10; btn.innerHTML = oldT; btn.disabled = false;
+    };
+
+    async function generateCatThought(cat) {
+        spawnFloat(cat.x, cat.y - 30, "Miau...", cat.color);
+        if (Math.random() < 0.4) {
+            const txt = await callGemini("Pensamento curto e engraçado de gato.");
+            if(txt) spawnFloat(cat.x, cat.y - 30, txt, cat.color);
+        }
+    }
+
+    function spawnFloat(x, y, txt, col) { gameState.floatingTexts.push({x, y, txt, col, life:3.0, vy:30}); }
+    
+    window.closeNote = function() { 
+        document.getElementById('note-modal').style.display = 'none'; 
+        AudioSys.sfxPop(); 
+    };
+
+    window.startGame = function() {
+        AudioSys.init();
+        const startScreen = document.getElementById('start-screen');
+        if(startScreen) startScreen.classList.add('hidden');
+        gameState.screen = 'PLAYING'; 
+        resetDay();
+        loop(0);
+    };
+
+    function resetDay() {
+        gameState.time = 16 * 60;
+        gameState.customers = []; gameState.preparedItems = [];
+        resize();
+    }
+
+    window.nextDay = function() {
+        document.getElementById('day-screen').classList.add('hidden');
+        gameState.day++; gameState.screen = 'PLAYING'; resetDay();
+    };
+
+    function spawnCustomer() {
+        if (gameState.customers.length >= 3) return;
+
+        const lastCust = gameState.customers[gameState.customers.length - 1];
+        if (lastCust && lastCust.x < 50) return;
+
+        const types = ['vizinha', 'carteiro', 'vovo'];
+        const type = types[Math.floor(Math.random()*types.length)];
+        const orders = ['coffee', 'cake', 'bread', 'couscous'];
+        let order = orders[Math.floor(Math.random()*orders.length)];
+        
+        gameState.customers.push({
+            x: -100, 
+            y: floorY, 
+            tx: 0, 
+            type, order, served: false, state: 'in', anim: 0
+        });
+    }
+
+    function update(dt) {
+        if (gameState.screen !== 'PLAYING') return;
+        globalTime += dt;
+        gameState.time += dt * 1.5;
+        if (gameState.time >= gameState.endTime) {
+            gameState.screen = 'END';
+            const title = document.getElementById('day-title');
+            if(title) title.innerText = `Fim do Dia ${gameState.day}`;
+            document.getElementById('day-screen').classList.remove('hidden');
+            callGemini("Frase poética curta sobre descanso.").then(t => { 
+                const q = document.getElementById('day-quote');
+                if(t && q) q.innerText = `"${t}"`; 
+            });
+        }
+
+        gameState.clouds.forEach(c => {
+            c.x += c.speed * dt;
+            if (c.x > gameW + 100) c.x = -100;
+        });
+
+        if (Math.random() < 0.01) spawnCustomer(); 
+
+        let queueIndex = 0;
+        gameState.customers.forEach((c, i) => {
+            c.anim += dt * 5;
+            
+            if (c.state === 'out') {
+                c.x += 4; 
+                if (c.x > gameW + 150) gameState.customers.splice(i, 1);
+            } else {
+                const slotX = 100 + queueIndex * 130;
+                c.tx = slotX;
+                queueIndex++;
+
+                if (Math.abs(c.x - c.tx) > 5) {
+                    c.state = 'in';
+                    c.x += (c.tx - c.x) * 0.05;
+                } else {
+                    c.state = 'waiting';
+                }
+            }
+        });
+
+        for (let k of gameState.kitchenOrder) {
+            const s = gameState.kitchen[k];
+            if (s.scale < 1) s.scale += dt * 3; if (s.scale > 1) s.scale = 1;
+            if (s.progress > 0) {
+                s.progress += dt * 30;
+                s.scale = 1 + Math.sin(globalTime * 10) * 0.02; 
+                if (Math.random() < 0.1) spawnParticle(s.x + s.w/2, s.y + 10, '#fff', 1); 
+                if (s.progress >= 100) {
+                    s.progress = 0; s.scale = 1.2;
+                    gameState.preparedItems.push({x:s.x+s.w/2, y:s.y, type:s.type, icon:s.icon, vy:-5, scale:0});
+                    AudioSys.sfxPop(); spawnConfetti(s.x+s.w/2, s.y);
+                }
+            }
+        }
+
+        gameState.preparedItems.forEach(i => {
+            if (i.scale < 1) i.scale += dt*5;
+            if (i === draggingItem) return;
+            if (i.vy !== undefined) {
+                i.y += i.vy; i.vy += 0.4;
+                const kitchenFloor = gameState.kitchen[i.type].y - 20;
+                if (i.y > kitchenFloor) { i.y = kitchenFloor; delete i.vy; i.scale = 1.2; setTimeout(()=>i.scale=1, 100); }
+            }
+        });
+
+        gameState.cats.forEach(c => {
+            c.blinkTimer -= dt;
+            if (c.blinkTimer < 0) { c.blink = true; setTimeout(()=>c.blink=false, 200); c.blinkTimer = 2+Math.random()*4; }
+            c.tailPhase += dt * 3;
+            
+            if (c.y < floorY || (c.vy && c.vy !== 0)) {
+                c.vy = (c.vy || 0) + 0.5; 
+                c.y += c.vy;
+                if(c.y >= floorY) { 
+                    c.y = floorY; 
+                    c.vy = 0; 
+                }
+            }
+        });
+
+        for(let i=gameState.floatingTexts.length-1; i>=0; i--) {
+            let t = gameState.floatingTexts[i]; t.life -= dt; t.y -= t.vy * dt;
+            if(t.life <= 0) gameState.floatingTexts.splice(i,1);
+        }
+
+        for(let i=particles.length-1; i>=0; i--) {
+            let p = particles[i]; p.life -= dt; p.x += Math.sin(p.life*5)*0.5; p.y -= p.vy;
+            if(p.life <= 0) particles.splice(i,1);
+        }
+
+        gameState.couple.p1.scaleY = 1 + Math.sin(globalTime * 3) * 0.02;
+        gameState.couple.p2.scaleY = 1 + Math.sin(globalTime * 3 + 1) * 0.02;
+
+        const scoreDisplay = document.getElementById('score-display');
+        if(scoreDisplay) scoreDisplay.innerText = `❤️ ${gameState.loveScore}`;
+        
+        const h = Math.floor(gameState.time/60); const m = Math.floor(gameState.time%60);
+        const timeDisplay = document.getElementById('time-display');
+        if(timeDisplay) timeDisplay.innerText = `⏰ ${h}:${m<10?'0'+m:m}`;
+    }
+
+    function draw() {
+        if (!gameW || !gameH) return; 
+
+        const sunset = (gameState.time - 16*60) / (2*60); 
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, gameH);
+        skyGrad.addColorStop(0, PALETTE.bgSkyTop);
+        skyGrad.addColorStop(1, PALETTE.bgSkyBot);
+        ctx.fillStyle = skyGrad; ctx.fillRect(0,0,gameW,gameH);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        gameState.clouds.forEach(c => {
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.size, 0, Math.PI*2);
+            ctx.arc(c.x+c.size*0.8, c.y-c.size*0.5, c.size*0.9, 0, Math.PI*2);
+            ctx.arc(c.x+c.size*1.5, c.y, c.size*0.8, 0, Math.PI*2);
+            ctx.fill();
+        });
+
+        // Wall
+        ctx.fillStyle = PALETTE.wall;
+        ctx.beginPath(); ctx.rect(0,0,gameW,gameH); 
+        const winW = 300, winH = 200, winX = gameW/2 - winW/2, winY = 60;
+        ctx.rect(winX, winY, winW, winH); 
+        ctx.fill('evenodd'); 
+
+        // Window Details
+        ctx.strokeStyle = PALETTE.woodDetail; ctx.lineWidth = 8;
+        ctx.strokeRect(winX, winY, winW, winH);
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(winX + winW/2, winY); ctx.lineTo(winX + winW/2, winY + winH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(winX, winY + winH/2); ctx.lineTo(winX + winW, winY + winH/2); ctx.stroke();
+        
+        drawPlant(winX + 20, winY + winH - 10, 0.5);
+        drawPlant(winX + winW - 20, winY + winH - 10, 0.5);
+
+        // Floor
+        const floorGrad = ctx.createLinearGradient(0, floorY, 0, gameH);
+        floorGrad.addColorStop(0, PALETTE.woodLight); floorGrad.addColorStop(1, PALETTE.woodDark);
+        ctx.fillStyle = floorGrad; ctx.fillRect(0, floorY, gameW, gameH-floorY);
+        
+        ctx.strokeStyle = 'rgba(0,0,0,0.05)'; ctx.lineWidth = 2;
+        for(let x=0; x<gameW; x+=50) {
+            ctx.beginPath(); ctx.moveTo(x, floorY); ctx.lineTo(x-100, gameH); ctx.stroke();
+        }
+
+        // Rug
+        ctx.save();
+        ctx.translate(gameW/2, floorY + 120);
+        ctx.scale(1, 0.4);
+        ctx.beginPath(); ctx.arc(0,0,250,0,Math.PI*2); 
+        ctx.fillStyle = '#E1F5FE'; ctx.fill();
+        ctx.strokeStyle = '#B3E5FC'; ctx.lineWidth = 15; ctx.stroke();
+        ctx.strokeStyle = '#81D4FA'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0,0,220,0,Math.PI*2); ctx.stroke();
+        ctx.restore();
+
+        // Cats
+        gameState.cats.forEach(drawCat);
+
+        // Couple
+        drawCharacter(gameState.couple.p1.x, floorY, PALETTE.clothes1, 'boy', gameState.couple.p1.scaleY);
+        drawCharacter(gameState.couple.p2.x, floorY, PALETTE.clothes2, 'girl', gameState.couple.p2.scaleY);
+
+        // Table
+        const tX = gameW/2 + 50; 
+        const tY = floorY + 60;
+        ctx.fillStyle = PALETTE.woodDetail;
+        ctx.fillRect(tX-60, tY+20, 10, 50); ctx.fillRect(tX+50, tY+20, 10, 50);
+        ctx.fillStyle = PALETTE.woodDark;
+        ctx.beginPath(); ctx.ellipse(tX, tY, 80, 40, 0, 0, Math.PI*2); ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        for(let i=tX-80; i<tX+80; i+=20) ctx.fillRect(i, tY-40, 10, 80);
+        for(let i=tY-40; i<tY+40; i+=15) ctx.fillRect(tX-80, i, 160, 7);
+        ctx.restore();
+
+        drawPlant(80, 80, 1); drawPlant(gameW-80, 60, 1.2);
+
+        gameState.customers.forEach(c => drawCustomer(c));
+
+        drawKitchen();
+
+        gameState.preparedItems.forEach(i => drawItem(i.x, i.y, i.icon, i.scale));
+        if (draggingItem) drawItem(draggingItem.x, draggingItem.y, draggingItem.icon, 1.2);
+
+        particles.forEach(p => {
+            ctx.globalAlpha = p.life; ctx.fillStyle = p.col;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        drawFloatingText();
+
+        const overlayAlpha = 0.1 + (sunset * 0.3);
+        const grad = ctx.createRadialGradient(gameW/2, gameH/2, 50, gameW/2, gameH/2, gameH);
+        grad.addColorStop(0, `rgba(255, 200, 100, 0)`);
+        grad.addColorStop(1, `rgba(255, 140, 0, ${overlayAlpha})`);
+        ctx.fillStyle = grad;
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillRect(0,0,gameW,gameH);
+        
+        ctx.fillStyle = 'rgba(255, 255, 200, 0.3)';
+        for(let i=0; i<20; i++) {
+            let mx = (globalTime * 20 + i*100) % gameW;
+            let my = (gameH - (globalTime * 10 + i*50) % gameH);
+            ctx.beginPath(); ctx.arc(mx, my, 2 + Math.sin(i), 0, Math.PI*2); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function spawnConfetti(x, y) {
+        const colors = ['#FFCDD2', '#F8BBD0', '#E1BEE7', '#FFECB3'];
+        for(let i=0; i<10; i++) particles.push({x, y, vx:(Math.random()-0.5)*5, vy:Math.random()*5+2, col:colors[i%4], size:4, life:1});
+    }
+    function spawnParticle(x, y, col, size) { particles.push({x, y, vy:1, col, size, life:0.8}); }
+    function dist(x1,y1,x2,y2) { return Math.sqrt((x2-x1)**2+(y2-y1)**2); }
+
+    function resize() {
+        gameW = window.innerWidth; gameH = window.innerHeight; canvas.width = gameW; canvas.height = gameH;
+        floorY = gameH/2 + 80;
+
+        const pad = 20, gap = 15;
+        let iw = (gameW - pad*2 - gap*3)/4; if(iw>90) iw=90;
+        let sx = (gameW - (iw*4 + gap*3))/2;
+        gameState.kitchenOrder.forEach((k, i) => { gameState.kitchen[k].w=iw; gameState.kitchen[k].h=iw; gameState.kitchen[k].x=sx+i*(iw+gap); gameState.kitchen[k].y=gameH-120; });
+        
+        gameState.couple.p1.x = gameW/2 + 20; 
+        gameState.couple.p2.x = gameW/2 + 100; 
+        
+        if(gameState.cats.length===0) {
+            gameState.cats.push({x:100, y:floorY, color:PALETTE.catOrange, tailPhase:0, blink:false, blinkTimer:2, vy:0});
+            gameState.cats.push({x:gameW-100, y:floorY, color:PALETTE.catGrey, tailPhase:2, blink:false, blinkTimer:3, vy:0});
+        } else { gameState.cats[0].y = floorY; gameState.cats[1].y = floorY; }
+        
+        if(gameState.clouds.length===0) { for(let i=0; i<4; i++) gameState.clouds.push({x:Math.random()*gameW, y:Math.random()*150, size:30+Math.random()*20, speed:10+Math.random()*10}); }
+    }
+
+    function input(e) {
+        if(gameState.screen !== 'PLAYING') return;
+        const r = canvas.getBoundingClientRect();
+        const touch = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0] : e;
+        if (!touch) return; 
+
+        const clientX = touch.clientX !== undefined ? touch.clientX : e.clientX;
+        const clientY = touch.clientY !== undefined ? touch.clientY : e.clientY;
+        const x = clientX - r.left;
+        const y = clientY - r.top;
+
+        if (e.type === 'mousedown' || e.type === 'touchstart') {
+            for (let i=gameState.preparedItems.length-1; i>=0; i--) {
+                const it = gameState.preparedItems[i];
+                if(dist(x,y,it.x,it.y) < 50) { draggingItem = it; gameState.preparedItems.splice(i,1); AudioSys.sfxPop(); return; }
+            }
+            for (let k of gameState.kitchenOrder) {
+                const s = gameState.kitchen[k];
+                if(x>s.x && x<s.x+s.w && y>s.y && y<s.y+s.h) {
+                    if(s.progress===0) { s.progress=1; AudioSys.sfxCook(); } return;
+                }
+            }
+            gameState.cats.forEach(c => { 
+                if(dist(x,y,c.x,c.y-10)<40) { 
+                    c.vy = -5; // Pulo inicial
+                    AudioSys.sfxMeow(); generateCatThought(c); gameState.loveScore+=5; 
+                } 
+            });
+            if(dist(x,y,gameState.couple.p1.x, floorY-40)<50 || dist(x,y,gameState.couple.p2.x, floorY-40)<50) {
+                AudioSys.sfxPop(); spawnConfetti(x,y); gameState.loveScore+=5; spawnFloat(x,y-100,"❤️","#e91e63");
+            }
+            gameState.customers.forEach(c => {
+                if(dist(x,y,c.x,c.y-50)<50) {
+                    AudioSys.sfxSuccess();
+                    spawnConfetti(c.x, c.y-50);
+                    const msgs = ["Que gentileza!", "Obrigado!", "Dia lindo!", "Você é 10!"];
+                    spawnFloat(c.x, c.y-120, msgs[Math.floor(Math.random()*msgs.length)], "#333");
+                    gameState.loveScore+=2;
+                }
+            });
+
+        } else if ((e.type === 'mousemove' || e.type === 'touchmove') && draggingItem) {
+            draggingItem.x = x; draggingItem.y = y;
+        } else if ((e.type === 'mouseup' || e.type === 'touchend') && draggingItem) {
+            let served = false;
+            gameState.customers.forEach(c => {
+                if(!c.served && dist(draggingItem.x, draggingItem.y, c.x, c.y-100) < 80) {
+                    if(c.order===draggingItem.type) { 
+                        c.served=true; c.state='out'; AudioSys.sfxSuccess(); gameState.loveScore+=20; 
+                        // Diálogos de Feedback Expandidos
+                        const feedbacks = [
+                            "Que delícia!", "Amei, muito obrigado!", "Sabor de casa...", 
+                            "Perfeito!", "Vou voltar sempre!", "Humm... quentinho!",
+                            "Melhor café da cidade!", "Feito com amor, dá pra sentir."
+                        ];
+                        const msg = feedbacks[Math.floor(Math.random()*feedbacks.length)];
+                        spawnFloat(c.x,c.y-120, msg, "#333"); served=true; 
+                    }
+                }
+            });
+            if(!served) {
+                AudioSys.playTone(150, 'sawtooth', 0.2, 0.2, true);
+                const s = gameState.kitchen[draggingItem.type];
+                draggingItem.x = s.x+s.w/2; draggingItem.y = s.y; draggingItem.vy = -3;
+                gameState.preparedItems.push(draggingItem);
+            }
+            draggingItem = null;
+        }
+    }
+
+    ['mousedown','mousemove','mouseup','touchstart','touchmove','touchend'].forEach(evt => canvas.addEventListener(evt, input, {passive:false}));
+    window.addEventListener('resize', resize);
+    setTimeout(resize, 100);
+
+    function loop(t) {
+        if(!lastTime) lastTime=t; const dt = Math.min((t-lastTime)/1000, 0.1); lastTime=t;
+        try { update(dt); draw(); } catch(e) { console.error("Game Loop Error:", e); }
+        requestAnimationFrame(loop);
+    }
+
+})();
+</script>
+</body>
+</html>
